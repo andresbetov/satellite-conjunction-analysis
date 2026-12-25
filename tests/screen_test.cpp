@@ -31,8 +31,10 @@ using conjunction::Propagator;
 using conjunction::ReferenceEphemeris;
 using conjunction::UtcTime;
 using conjunction::Vec3;
+using conjunction::screening::AlertBegan;
 using conjunction::screening::AlertEndCause;
 using conjunction::screening::AlertEnded;
+using conjunction::screening::AlertPriorityChanged;
 using conjunction::screening::ScreeningResult;
 
 constexpr double k_pi = 3.14159265358979323846;
@@ -160,6 +162,13 @@ void test_identical() {
             result.summary.reference_covered == 0 && result.summary.reference_gaps == 1,
         "identical summary counts the admission, the critical alert, and the reference gap");
   check(result.alert_list.size() == 1 && result.alert_list.front().id == approach.id, "identical alert is listed");
+  check(result.transitions.size() == 1, "identical run begins one alert");
+  if (result.transitions.size() == 1) {
+    const auto* began = std::get_if<AlertBegan>(&result.transitions.front());
+    check(began != nullptr && began->id == approach.id && began->priority == AlertPriority::critical &&
+              began->authoritative_miss_distance.value < 1e-6,
+          "began names the new critical alert");
+  }
 
   const ScreeningResult again = conjunction::screening::screen(configuration, catalog, {}, result.close_approaches, run_start());
   expect_same_snapshot(result, again);
@@ -411,6 +420,44 @@ void test_high_catalog_numbers_and_class() {
   }
 }
 
+ElementSet geo(std::uint32_t id) {
+  ElementSet element = iss(id);
+  element.propagator = Propagator::sdp4;
+  element.mean_motion_rev_per_day = 1.00273791;
+  element.eccentricity = 0.0002;
+  element.inclination_rad = 0.05;
+  element.raan_rad = 1.2;
+  element.arg_of_perigee_rad = 0.4;
+  element.mean_anomaly_rad = 2.1;
+  element.bstar = 1.0e-6;
+  return element;
+}
+
+void test_priority_change_and_deep_space() {
+  const std::vector<ElementSet> catalog{iss(25544), iss(25545)};
+  CloseApproach previous = stored_alert(6, 25544, 25545, run_start(), 3.0);
+  previous.alert = AlertPriority::watch;
+  const ScreeningResult changed =
+      conjunction::screening::screen(watch({25544}), catalog, {}, std::span<const CloseApproach>(&previous, 1), run_start());
+  check(changed.close_approaches.size() == 1 && changed.close_approaches.front().id.value == 6 &&
+            changed.close_approaches.front().alert == AlertPriority::critical,
+        "a stored watch identity becomes critical when the miss falls to zero");
+  check(changed.transitions.size() == 1, "a priority change is one transition");
+  if (changed.transitions.size() == 1) {
+    const auto* priority = std::get_if<AlertPriorityChanged>(&changed.transitions.front());
+    check(priority != nullptr && priority->id.value == 6 && priority->from == AlertPriority::watch &&
+              priority->to == AlertPriority::critical,
+          "the transition names the priority change");
+  }
+
+  const std::vector<ElementSet> deep{geo(40000), geo(40001)};
+  const ScreeningResult geostationary = conjunction::screening::screen(watch({40000}), deep, {}, {}, run_start());
+  check(geostationary.close_approaches.size() == 1 &&
+            geostationary.close_approaches.front().catalog_miss_distance.value < 1e-6 &&
+            geostationary.summary.propagation_omissions == 0,
+        "identical deep-space element sets admit one catalog miss under 1e-6 km");
+}
+
 void test_crossing_probabilities_and_tie() {
   const std::vector<ElementSet> catalog{crossing(1, 0.9, 0.2), crossing(2, 0.95, 0.2002)};
   const auto configuration = watch({1});
@@ -493,6 +540,7 @@ int main() {
   test_two_primaries_and_alone();
   test_threshold_keeps_identity();
   test_high_catalog_numbers_and_class();
+  test_priority_change_and_deep_space();
   test_crossing_probabilities_and_tie();
   return g_failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }
