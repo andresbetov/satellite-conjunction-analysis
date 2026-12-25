@@ -1,0 +1,40 @@
+cmake_minimum_required(VERSION 3.20)
+
+project(conjunction LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  add_compile_options(-Wall -Wextra -Wpedantic)
+endif()
+
+add_library(conjunction_types INTERFACE)
+target_include_directories(conjunction_types INTERFACE include)
+
+# Screening does not link catalog or reference. A test of screen needs no network.
+add_library(conjunction_screening STATIC src/screening/screen.cpp)
+target_link_libraries(conjunction_screening PUBLIC conjunction_types)
+
+add_library(conjunction_report STATIC src/report/match.cpp)
+target_link_libraries(conjunction_report PUBLIC conjunction_types)
+
+add_library(conjunction_catalog STATIC src/catalog/refresh.cpp)
+target_link_libraries(conjunction_catalog PUBLIC conjunction_types)
+
+add_library(conjunction_reference STATIC src/reference/due.cpp)
+target_link_libraries(conjunction_reference PUBLIC conjunction_types)
+
+add_executable(conjunction src/main.cpp)
+target_link_libraries(conjunction PRIVATE
+  conjunction_catalog
+  conjunction_reference
+  conjunction_screening
+  conjunction_report)
+
+enable_testing()
+
+add_executable(screening_test tests/screen_test.cpp)
+target_link_libraries(screening_test PRIVATE conjunction_screening)
+add_test(NAME screening_test COMMAND screening_test)
