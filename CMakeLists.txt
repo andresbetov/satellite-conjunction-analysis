@@ -27,8 +27,10 @@ endif()
 add_library(conjunction_report STATIC src/report/match.cpp)
 target_link_libraries(conjunction_report PUBLIC conjunction_types)
 
+find_package(CURL REQUIRED)
+
 add_library(conjunction_catalog STATIC src/catalog/refresh.cpp)
-target_link_libraries(conjunction_catalog PUBLIC conjunction_types)
+target_link_libraries(conjunction_catalog PUBLIC conjunction_types CURL::libcurl)
 
 add_library(conjunction_reference STATIC src/reference/due.cpp)
 target_link_libraries(conjunction_reference PUBLIC conjunction_types)
