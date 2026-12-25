@@ -98,41 +98,48 @@ EphemerisSample hermite(const EphemerisSample& left, const EphemerisSample& righ
   return out;
 }
 
+std::optional<EphemerisSample> sample_at(const ReferenceEphemeris& table, UtcTime tca) {
+  if (table.samples.empty()) {
+    return std::nullopt;
+  }
+  std::vector<EphemerisSample> samples = table.samples;
+  std::stable_sort(samples.begin(), samples.end(), [](const EphemerisSample& a, const EphemerisSample& b) {
+    return a.time.instant < b.time.instant;
+  });
+  if (samples.size() == 1) {
+    if (!near_sample(samples.front().time, tca)) {
+      return std::nullopt;
+    }
+    EphemerisSample sample = samples.front();
+    sample.time = tca;
+    return sample;
+  }
+  if (tca.instant < samples.front().time.instant || tca.instant > samples.back().time.instant) {
+    return std::nullopt;
+  }
+  for (const EphemerisSample& sample : samples) {
+    if (near_sample(sample.time, tca)) {
+      EphemerisSample copy = sample;
+      copy.time = tca;
+      return copy;
+    }
+  }
+  const auto right = std::upper_bound(
+      samples.begin(), samples.end(), tca,
+      [](UtcTime time, const EphemerisSample& sample) { return time.instant < sample.time.instant; });
+  if (right == samples.begin() || right == samples.end()) {
+    return std::nullopt;
+  }
+  return hermite(*std::prev(right), *right, tca);
+}
+
 std::optional<EphemerisSample> reference_at(std::span<const ReferenceEphemeris> tables,
                                             CatalogNumber primary, UtcTime tca) {
   for (const ReferenceEphemeris& table : tables) {
-    if (table.primary != primary || table.samples.empty()) {
+    if (table.primary != primary) {
       continue;
     }
-    std::vector<EphemerisSample> samples = table.samples;
-    std::stable_sort(samples.begin(), samples.end(), [](const EphemerisSample& a, const EphemerisSample& b) {
-      return a.time.instant < b.time.instant;
-    });
-    if (samples.size() == 1) {
-      if (near_sample(samples.front().time, tca)) {
-        EphemerisSample sample = samples.front();
-        sample.time = tca;
-        return sample;
-      }
-      continue;
-    }
-    if (tca.instant < samples.front().time.instant || tca.instant > samples.back().time.instant) {
-      continue;
-    }
-    for (const EphemerisSample& sample : samples) {
-      if (near_sample(sample.time, tca)) {
-        EphemerisSample copy = sample;
-        copy.time = tca;
-        return copy;
-      }
-    }
-    const auto right = std::upper_bound(
-        samples.begin(), samples.end(), tca,
-        [](UtcTime time, const EphemerisSample& sample) { return time.instant < sample.time.instant; });
-    if (right == samples.begin() || right == samples.end()) {
-      continue;
-    }
-    return hermite(*std::prev(right), *right, tca);
+    return sample_at(table, tca);
   }
   return std::nullopt;
 }

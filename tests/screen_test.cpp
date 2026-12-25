@@ -239,6 +239,14 @@ void test_reference_geometry() {
             !gapped.close_approaches.front().reference_miss_distance.has_value() &&
             gapped.summary.reference_gaps == 1 && gapped.summary.reference_covered == 0,
         "a table ending 1 ms before run_start leaves a gap and the catalog alert stands");
+
+  const std::vector<ReferenceEphemeris> gap_then_cover{gap, far};
+  const ScreeningResult first_table = conjunction::screening::screen(
+      configuration, catalog, gap_then_cover, {}, run_start());
+  check(first_table.close_approaches.size() == 1 && first_table.close_approaches.front().alert == AlertPriority::critical &&
+            !first_table.close_approaches.front().reference_miss_distance.has_value() &&
+            first_table.summary.reference_gaps == 1 && first_table.summary.reference_covered == 0,
+        "the first table is used when a later table covers TCA");
 }
 
 void test_teme_frame() {
