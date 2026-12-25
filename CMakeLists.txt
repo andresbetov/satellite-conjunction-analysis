@@ -32,8 +32,10 @@ find_package(CURL REQUIRED)
 add_library(conjunction_catalog STATIC src/catalog/refresh.cpp)
 target_link_libraries(conjunction_catalog PUBLIC conjunction_types CURL::libcurl)
 
-add_library(conjunction_reference STATIC src/reference/due.cpp)
-target_link_libraries(conjunction_reference PUBLIC conjunction_types)
+add_library(conjunction_reference STATIC
+  src/reference/due.cpp
+  src/reference/horizons.cpp)
+target_link_libraries(conjunction_reference PUBLIC conjunction_types CURL::libcurl)
 
 add_executable(conjunction src/main.cpp)
 target_link_libraries(conjunction PRIVATE
@@ -51,3 +53,7 @@ add_test(NAME screening_test COMMAND screening_test)
 add_executable(catalog_test tests/catalog_test.cpp)
 target_link_libraries(catalog_test PRIVATE conjunction_catalog)
 add_test(NAME catalog_test COMMAND catalog_test)
+
+add_executable(reference_test tests/reference_test.cpp)
+target_link_libraries(reference_test PRIVATE conjunction_reference)
+add_test(NAME reference_test COMMAND reference_test)
