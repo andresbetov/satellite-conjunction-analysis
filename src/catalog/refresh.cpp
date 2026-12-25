@@ -503,16 +503,7 @@ std::optional<double> require_number(const std::unordered_map<std::string, Field
   return parse_double(field->text);
 }
 
-bool equals_ignore_case(std::string_view a, std::string_view b) {
-  if (a.size() != b.size()) return false;
-  for (std::size_t i = 0; i < a.size(); ++i) {
-    if (std::tolower(static_cast<unsigned char>(a[i])) != std::tolower(static_cast<unsigned char>(b[i]))) return false;
-  }
-  return true;
-}
-
-Propagator choose_propagator(double mean_motion, const std::optional<std::string>& theory) {
-  if (theory && equals_ignore_case(*theory, "SDP4")) return Propagator::sdp4;
+Propagator choose_propagator(double mean_motion) {
   const double period_min = k_minutes_per_day / mean_motion;
   if (period_min >= k_deep_space_period_min) return Propagator::sdp4;
   return Propagator::sgp4;
@@ -542,15 +533,6 @@ std::optional<ElementSet> element_from_fields(
     return std::nullopt;
   }
 
-  std::optional<std::string> theory;
-  if (const Field* theory_field = find_field(fields, "MEAN_ELEMENT_THEORY")) {
-    if (theory_field->kind == FieldKind::string) {
-      theory = theory_field->text;
-    } else if (theory_field->kind != FieldKind::null) {
-      return std::nullopt;
-    }
-  }
-
   std::optional<UtcTime> decay;
   if (const Field* decay_field = find_field(fields, "DECAY_DATE")) {
     if (decay_field->kind == FieldKind::string) {
@@ -565,7 +547,7 @@ std::optional<ElementSet> element_from_fields(
   element.catalog_number = CatalogNumber{*catalog_number};
   element.epoch = *epoch;
   element.element_set_class = element_set_class;
-  element.propagator = choose_propagator(*mean_motion, theory);
+  element.propagator = choose_propagator(*mean_motion);
   element.decay_epoch = decay;
   element.mean_motion_rev_per_day = *mean_motion;
   element.eccentricity = *eccentricity;
