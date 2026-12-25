@@ -335,22 +335,28 @@ void test_propagator() {
           rec(5, "2024-06-01T00:00:00", "8"),
           rec(6, "2024-06-01T00:00:00", "15.5", "0.0001", ",\"MEAN_ELEMENT_THEORY\":\"sdp4\""),
           rec(7, "2024-06-01T00:00:00", "2", "0.0001", ",\"MEAN_ELEMENT_THEORY\":\"SGP4\""),
+          rec(8, "2024-06-01T00:00:00", "0.99", "0.0001", ",\"MEAN_ELEMENT_THEORY\":\"SGP/SGP4\""),
       }))}));
-  check(result.outcome == RefreshOutcome::applied && result.element_sets.size() == 7, "propagator cases parse");
+  check(result.outcome == RefreshOutcome::applied && result.element_sets.size() == 8, "propagator cases parse");
   const ElementSet* leo = find_id(result.element_sets, 1);
   const ElementSet* boundary = find_id(result.element_sets, 2);
   const ElementSet* just_under = find_id(result.element_sets, 3);
   const ElementSet* deep_int = find_id(result.element_sets, 4);
   const ElementSet* near_int = find_id(result.element_sets, 5);
-  const ElementSet* forced = find_id(result.element_sets, 6);
+  const ElementSet* labeled_sdp4 = find_id(result.element_sets, 6);
   const ElementSet* labeled_sgp4 = find_id(result.element_sets, 7);
+  const ElementSet* labeled_sgp_sgp4 = find_id(result.element_sets, 8);
   check(leo && leo->propagator == Propagator::sgp4, "omitted theory uses sgp4 under 225 minutes");
   check(boundary && boundary->propagator == Propagator::sdp4, "period of 225 minutes is sdp4");
   check(just_under && just_under->propagator == Propagator::sgp4, "period just under 225 minutes is sgp4");
   check(deep_int && deep_int->propagator == Propagator::sdp4, "integer mean motion 6 is sdp4");
   check(near_int && near_int->propagator == Propagator::sgp4, "integer mean motion 8 is sgp4");
-  check(forced && forced->propagator == Propagator::sdp4, "MEAN_ELEMENT_THEORY sdp4 forces sdp4");
-  check(labeled_sgp4 && labeled_sgp4->propagator == Propagator::sdp4, "SGP4 label does not override a deep-space period");
+  check(labeled_sdp4 && labeled_sdp4->propagator == Propagator::sgp4,
+        "SDP4 label does not override a near-earth period");
+  check(labeled_sgp4 && labeled_sgp4->propagator == Propagator::sdp4,
+        "SGP4 label does not override a deep-space period");
+  check(labeled_sgp_sgp4 && labeled_sgp_sgp4->propagator == Propagator::sdp4,
+        "SGP/SGP4 label does not override a deep-space period");
 }
 
 void test_malformed_json() {
