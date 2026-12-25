@@ -27,8 +27,10 @@ endif()
 add_library(conjunction_report STATIC src/report/match.cpp)
 target_link_libraries(conjunction_report PUBLIC conjunction_types)
 
+find_package(CURL REQUIRED)
+
 add_library(conjunction_catalog STATIC src/catalog/refresh.cpp)
-target_link_libraries(conjunction_catalog PUBLIC conjunction_types)
+target_link_libraries(conjunction_catalog PUBLIC conjunction_types CURL::libcurl)
 
 add_library(conjunction_reference STATIC src/reference/due.cpp)
 target_link_libraries(conjunction_reference PUBLIC conjunction_types)
@@ -45,3 +47,7 @@ enable_testing()
 add_executable(screening_test tests/screen_test.cpp)
 target_link_libraries(screening_test PRIVATE conjunction_screening)
 add_test(NAME screening_test COMMAND screening_test)
+
+add_executable(catalog_test tests/catalog_test.cpp)
+target_link_libraries(catalog_test PRIVATE conjunction_catalog)
+add_test(NAME catalog_test COMMAND catalog_test)
