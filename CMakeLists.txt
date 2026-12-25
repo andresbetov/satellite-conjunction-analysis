@@ -51,3 +51,7 @@ add_test(NAME screening_test COMMAND screening_test)
 add_executable(catalog_test tests/catalog_test.cpp)
 target_link_libraries(catalog_test PRIVATE conjunction_catalog)
 add_test(NAME catalog_test COMMAND catalog_test)
+
+add_executable(reference_test tests/reference_test.cpp)
+target_link_libraries(reference_test PRIVATE conjunction_reference)
+add_test(NAME reference_test COMMAND reference_test)

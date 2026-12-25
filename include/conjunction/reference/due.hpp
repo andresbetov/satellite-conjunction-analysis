@@ -7,14 +7,14 @@
 
 namespace conjunction::reference {
 
-// One primary whose reference table should be fetched. The fetch is not this module.
 struct DueRequest {
   CatalogNumber primary{};
   UtcTime start{};
   UtcTime stop{};
 };
 
-// Pure. Tables already in hand. A primary with an uncovered TCA sorts before one without.
+// Pure. No network and no files. Missing, older than 12 hours, or an uncovered TCA.
+// An uncovered TCA sorts before a primary that is due only by age.
 [[nodiscard]] std::vector<DueRequest> due(
     std::span<const CatalogNumber> primaries,
     std::span<const CloseApproach> close_approaches,
