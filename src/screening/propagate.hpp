@@ -26,4 +26,4 @@ bool gcrf_at(const Trajectory& trajectory, double unix_seconds, Vec3& position_k
 
 double unix_seconds_of(UtcTime time);
 
-}  // namespace conjunction::screening
+}

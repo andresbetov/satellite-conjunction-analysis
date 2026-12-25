@@ -524,7 +524,7 @@ void test_crossing_probabilities_and_tie() {
   check(kept_later != nullptr && kept_later->id.value != 42, "the later root does not take the midpoint id");
 }
 
-}  // namespace
+}
 
 int main() {
   test_empty();

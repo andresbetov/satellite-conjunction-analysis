@@ -962,7 +962,6 @@ sgp4_error_t sgp4_init(sgp4_state_t* state, const sgp4_elements_t* elements) {
     state->altp = state->a * (1.0 - state->ecco) - 1.0;
     state->alta = state->a * (1.0 + state->ecco) - 1.0;
 
-    // force_method 0 keeps the 225-minute rule; 'n' forces SGP4; 'd' forces SDP4.
     double periodearthradii = SGP4_TWO_PI / state->no_unkozai;
     if (forced == 'n' || forced == 'd') {
         state->method = forced;

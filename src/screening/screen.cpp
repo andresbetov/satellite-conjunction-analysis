@@ -719,7 +719,7 @@ bool alert_before(const Alert& left, const Alert& right) {
   return left.id.value < right.id.value;
 }
 
-}  // namespace
+}
 
 ScreeningResult screen(const OperatorConfiguration& configuration, std::span<const ElementSet> catalog,
                        std::span<const ReferenceEphemeris> reference_ephemerides,
@@ -983,4 +983,4 @@ ScreeningResult screen(const OperatorConfiguration& configuration, std::span<con
   return result;
 }
 
-}  // namespace conjunction::screening
+}

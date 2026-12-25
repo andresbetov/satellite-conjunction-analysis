@@ -249,7 +249,7 @@ bool finite_vec(Vec3 v) {
   return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
 }
 
-}  // namespace
+}
 
 double unix_seconds_of(UtcTime time) {
   return std::chrono::duration<double>(time.instant.time_since_epoch()).count();
@@ -321,4 +321,4 @@ Trajectory propagate_trajectory(const ElementSet& element, UtcTime run_start) {
   return trajectory;
 }
 
-}  // namespace conjunction::screening
+}
