@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(conjunction LANGUAGES CXX)
+project(conjunction LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -14,8 +14,15 @@ add_library(conjunction_types INTERFACE)
 target_include_directories(conjunction_types INTERFACE include)
 
 # Screening does not link catalog or reference. A test of screen needs no network.
-add_library(conjunction_screening STATIC src/screening/screen.cpp)
+add_library(conjunction_screening STATIC
+  src/screening/screen.cpp
+  src/screening/propagate.cpp
+  src/screening/third_party/sgp4.c)
 target_link_libraries(conjunction_screening PUBLIC conjunction_types)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+  set_source_files_properties(src/screening/third_party/sgp4.c PROPERTIES
+    COMPILE_OPTIONS "-w")
+endif()
 
 add_library(conjunction_report STATIC src/report/match.cpp)
 target_link_libraries(conjunction_report PUBLIC conjunction_types)
